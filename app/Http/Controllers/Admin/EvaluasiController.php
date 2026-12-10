@@ -28,6 +28,18 @@ class EvaluasiController extends Controller
 
         $startDate = $request->filled('start_date') ? Carbon::parse($request->start_date)->startOfDay() : null;
         $endDate = $request->filled('end_date') ? Carbon::parse($request->end_date)->endOfDay() : null;
+
+        if ($startDate && $endDate) {
+            $periodLabel = $startDate->copy()->locale('id')->translatedFormat('j F Y')
+                . ' - '
+                . $endDate->copy()->locale('id')->translatedFormat('j F Y');
+        } elseif ($startDate) {
+            $periodLabel = 'Sejak ' . $startDate->copy()->locale('id')->translatedFormat('j F Y');
+        } elseif ($endDate) {
+            $periodLabel = 'Sampai ' . $endDate->copy()->locale('id')->translatedFormat('j F Y');
+        } else {
+            $periodLabel = 'Semua Periode';
+        }
         
         $maxHours = 8; 
         $now = Carbon::now();
@@ -154,6 +166,7 @@ class EvaluasiController extends Controller
 
         return view('admin.evaluasi', compact(
             'services', 
+            'periodLabel',
             'totalLayanan', 
             'rataKepatuhan', 
             'targetMinimal',

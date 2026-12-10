@@ -170,8 +170,8 @@
                                 <tr>
                                     <td class="px-3 py-3 text-center">{{ $index + 1 }}</td>
                                     <td class="px-3 py-3 font-bold text-slate-800">{{ $item->name }}</td>
-                                    <td class="px-3 py-3">{{ $item->department->name ?? '-' }}</td>
-                                    <td class="px-3 py-3">15 Agu - 15 Sep</td>
+                                    <td class="px-3 py-3">{{ $item->department_name ?: '-' }}</td>
+                                    <td class="px-3 py-3">{{ $periodLabel }}</td>
                                     <td class="px-3 py-3">{{ $item->total_tickets ?? 0 }} Tiket</td>
                                     <td class="px-3 py-3 font-bold {{ $item->kepatuhan_sla >= 95 ? 'text-emerald-600' : ($item->kepatuhan_sla >= 85 ? 'text-amber-600' : 'text-rose-600') }}">
                                         {{ $item->kepatuhan_sla }}%

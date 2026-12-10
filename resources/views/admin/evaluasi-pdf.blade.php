@@ -40,7 +40,7 @@
                     <tr class="hover:bg-slate-50/50">
                         <td class="py-3 px-4 text-center font-medium">{{ $index + 1 }}</td>
                         <td class="py-3 px-4 font-bold text-slate-900">{{ $item->name }}</td>
-                        <td class="py-3 px-4 font-medium">{{ $item->department->name ?? '-' }}</td>
+                        <td class="py-3 px-4 font-medium">{{ $item->department_name ?: '-' }}</td>
                         <td class="py-3 px-4 text-center font-medium">{{ $item->total_tickets ?? 0 }} Tiket</td>
                         <td class="py-3 px-4 text-center font-bold text-slate-800">{{ $item->kepatuhan_sla }}%</td>
                         <td class="py-3 px-4 text-center">
