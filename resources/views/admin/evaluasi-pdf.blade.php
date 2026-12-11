@@ -15,6 +15,9 @@
             <p class="text-xs text-slate-500 mt-0.5">
                 Sistem Dukungan Pengguna & Monitoring SLA Pemerintah Daerah | Target SLA ditentukan masing-masing layanan
             </p>
+            <p class="text-xs text-slate-500 mt-0.5">
+                Periode: <span class="font-semibold text-slate-700">{{ $periodLabel }}</span>
+            </p>
         </div>
         <div class="text-right text-[10px] text-slate-400">
             <p>Dicetak pada:</p>
@@ -43,10 +46,12 @@
                         <td class="py-3 px-4 font-bold text-slate-900">{{ $item->name }}</td>
                         <td class="py-3 px-4 font-medium">{{ $item->department_name ?: '-' }}</td>
                         <td class="py-3 px-4 text-center font-medium">{{ $item->total_tickets ?? 0 }} Tiket</td>
-                        <td class="py-3 px-4 text-center font-bold text-slate-800">{{ $item->kepatuhan_sla }}%</td>
+                        <td class="py-3 px-4 text-center font-bold text-slate-800">{{ is_null($item->kepatuhan_sla) ? '-' : $item->kepatuhan_sla . '%' }}</td>
                         <td class="py-3 px-4 text-center font-medium">{{ number_format($item->target_sla, 2) }}%</td>
                         <td class="py-3 px-4 text-center">
-                            @if($item->kepatuhan_sla >= $item->target_sla)
+                            @if(is_null($item->kepatuhan_sla))
+                                <span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full font-semibold text-[10px]">Belum ada tiket</span>
+                            @elseif($item->kepatuhan_sla >= $item->target_sla)
                                 <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-semibold text-[10px]">Terpenuhi</span>
                             @elseif($item->kepatuhan_sla >= 85)
                                 <span class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full font-semibold text-[10px]">Mendekati</span>

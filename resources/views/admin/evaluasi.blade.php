@@ -109,6 +109,11 @@
                 </div>
 
                 <div>
+                    <label class="block text-[10px] font-bold text-slate-600 mb-1">Bulan Laporan</label>
+                    <input type="month" name="month" value="{{ request('month') }}" onchange="this.form.submit()" class="px-3 py-2 border border-slate-200 rounded-lg text-[11px] bg-white focus:outline-none focus:ring-1 focus:ring-[#052e23]">
+                </div>
+
+                <div>
                     <label class="block text-[10px] font-bold text-slate-600 mb-1">Perangkat Daerah</label>
                     <select name="department" onchange="this.form.submit()" class="w-40 px-3 py-2 border border-slate-200 rounded-lg text-[11px] bg-white focus:outline-none focus:ring-1 focus:ring-[#052e23]">
                         <option value="Semua Perangkat">Semua Perangkat</option>
@@ -128,14 +133,14 @@
                     </select>
                 </div>
 
-                @if(request('start_date') || request('end_date') || request('department') || request('status_sla'))
+                @if(request('start_date') || request('end_date') || request('month') || request('department') || request('status_sla'))
                     <a href="{{ route('admin.evaluasi') }}"
                        class="w-9 h-9 rounded-lg border border-slate-200 text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition flex items-center justify-center" title="Reset Filter">
                         <i class="fa-solid fa-xmark"></i>
                     </a>
                 @endif
 
-                <a href="{{ route('admin.evaluasi.pdf') }}" target="_blank"
+                <a href="{{ route('admin.evaluasi.pdf', request()->only(['start_date', 'end_date', 'month', 'department', 'status_sla'])) }}" target="_blank"
                    class="ml-auto px-4 py-2 bg-white border border-slate-200 rounded-lg text-[10px] font-semibold text-slate-600 hover:bg-slate-50 flex items-center gap-1 shadow-sm">
                     <i class="fa-solid fa-file-pdf text-rose-600"></i> Export
                 </a>
@@ -173,11 +178,13 @@
                                     <td class="px-3 py-3">{{ $item->department_name ?: '-' }}</td>
                                     <td class="px-3 py-3">{{ $periodLabel }}</td>
                                     <td class="px-3 py-3">{{ $item->total_tickets ?? 0 }} Tiket</td>
-                                    <td class="px-3 py-3 font-bold {{ $item->kepatuhan_sla >= 95 ? 'text-emerald-600' : ($item->kepatuhan_sla >= 85 ? 'text-amber-600' : 'text-rose-600') }}">
-                                        {{ $item->kepatuhan_sla }}%
+                                    <td class="px-3 py-3 font-bold {{ is_null($item->kepatuhan_sla) ? 'text-slate-400' : ($item->kepatuhan_sla >= $item->target_sla ? 'text-emerald-600' : ($item->kepatuhan_sla >= 85 ? 'text-amber-600' : 'text-rose-600')) }}">
+                                        {{ is_null($item->kepatuhan_sla) ? '-' : $item->kepatuhan_sla . '%' }}
                                     </td>
                                     <td class="px-3 py-3 text-center">
-                                        @if($item->kepatuhan_sla >= 95)
+                                        @if(is_null($item->kepatuhan_sla))
+                                            <span class="px-2 py-1 rounded-full bg-slate-100 text-slate-600 font-bold">Belum ada tiket</span>
+                                        @elseif($item->kepatuhan_sla >= $item->target_sla)
                                             <span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 font-bold">Terpenuhi</span>
                                         @elseif($item->kepatuhan_sla >= 85)
                                             <span class="px-2 py-1 rounded-full bg-amber-100 text-amber-700 font-bold">Mendekati</span>

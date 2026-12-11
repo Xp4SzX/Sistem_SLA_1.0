@@ -10,14 +10,13 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(ctxStatus.getContext('2d'), {
             type: 'doughnut',
             data: {
-                labels: ['Diproses', 'Selesai', 'Perlu Rating'],
+                labels: ['Diproses', 'Selesai'],
                 datasets: [{
                     data: [
                         stats.in_progress ?? 0,
-                        stats.resolved ?? 0,
-                        stats.need_rating ?? 0
+                        stats.resolved ?? 0
                     ],
-                    backgroundColor: ['#2563EB', '#10B981', '#F59E0B'],
+                    backgroundColor: ['#2563EB', '#10B981'],
                     borderWidth: 2,
                     borderColor: '#ffffff'
                 }]

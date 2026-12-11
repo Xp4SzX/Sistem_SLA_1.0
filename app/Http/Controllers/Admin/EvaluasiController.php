@@ -13,23 +13,40 @@ class EvaluasiController extends Controller
 {
     public function index(Request $request)
     {
+        $validated = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'month' => ['nullable', 'date_format:Y-m'],
+            'department' => ['nullable', 'string'],
+            'status_sla' => ['nullable', 'in:Semua Status,Terpenuhi,Mendekati,Terlewati'],
+        ]);
+
         // Mengambil daftar nama dinas dari tabel dinas_admins untuk dropdown filter
         $departments = DinasAdmin::select('id', 'nama_dinas as name')->orderBy('nama_dinas')->get();
 
         $query = Service::with(['tickets']);
 
         // Filter berdasarkan department_name pada tabel services
-        if ($request->filled('department') && $request->department != 'Semua Perangkat') {
-            $deptName = $request->department;
+        if (!empty($validated['department']) && $validated['department'] !== 'Semua Perangkat') {
+            $deptName = $validated['department'];
             $query->where('department_name', $deptName);
         }
 
         $services = $query->get();
 
-        $startDate = $request->filled('start_date') ? Carbon::parse($request->start_date)->startOfDay() : null;
-        $endDate = $request->filled('end_date') ? Carbon::parse($request->end_date)->endOfDay() : null;
+        $startDate = !empty($validated['start_date'])
+            ? Carbon::parse($validated['start_date'])->startOfDay()
+            : null;
+        $endDate = !empty($validated['end_date'])
+            ? Carbon::parse($validated['end_date'])->endOfDay()
+            : null;
+        $reportMonth = !empty($validated['month'])
+            ? Carbon::createFromFormat('Y-m', $validated['month'])->startOfMonth()
+            : null;
 
-        if ($startDate && $endDate) {
+        if ($reportMonth) {
+            $periodLabel = $reportMonth->copy()->locale('id')->translatedFormat('F Y');
+        } elseif ($startDate && $endDate) {
             $periodLabel = $startDate->copy()->locale('id')->translatedFormat('j F Y')
                 . ' - '
                 . $endDate->copy()->locale('id')->translatedFormat('j F Y');
@@ -44,7 +61,7 @@ class EvaluasiController extends Controller
         $maxHours = 8; 
         $now = Carbon::now();
 
-        $services->transform(function ($service) use ($startDate, $endDate, $maxHours, $now) {
+        $services->transform(function ($service) use ($startDate, $endDate, $reportMonth, $maxHours, $now) {
             $ticketsQuery = $service->tickets();
 
             if ($startDate && $endDate) {
@@ -53,6 +70,12 @@ class EvaluasiController extends Controller
                 $ticketsQuery->where('created_at', '>=', $startDate);
             } elseif ($endDate) {
                 $ticketsQuery->where('created_at', '<=', $endDate);
+            }
+
+            if ($reportMonth) {
+                $ticketsQuery
+                    ->whereYear('created_at', $reportMonth->year)
+                    ->whereMonth('created_at', $reportMonth->month);
             }
 
             $tickets = $ticketsQuery->get();
@@ -73,23 +96,25 @@ class EvaluasiController extends Controller
 
                 $kepatuhan = round((($totalTickets - $overdueTickets->count()) / $totalTickets) * 100, 1);
             } else {
-                $kepatuhan = 100.0;
+                $kepatuhan = ($startDate || $endDate || $reportMonth) ? null : 100.0;
             }
 
             $service->total_tickets = $totalTickets;
             $service->overdue_tickets = $overdueCount;
             $service->kepatuhan_sla = $kepatuhan;
+            $service->target_sla = (float) ($service->target_sla ?? 99.9);
             return $service;
         });
 
         // Target minimal kepatuhan sesuai SK & Modul (99.9%)
         $targetMinimal = 99.9;
 
-        if ($request->filled('status_sla') && $request->status_sla != 'Semua Status') {
-            $status = strtolower($request->status_sla);
-            $services = $services->filter(function($service) use ($status, $targetMinimal) {
-                if ($status == 'terpenuhi' && $service->kepatuhan_sla >= $targetMinimal) return true;
-                if ($status == 'mendekati' && $service->kepatuhan_sla >= 85 && $service->kepatuhan_sla < $targetMinimal) return true;
+        if (!empty($validated['status_sla']) && $validated['status_sla'] !== 'Semua Status') {
+            $status = strtolower($validated['status_sla']);
+            $services = $services->filter(function($service) use ($status) {
+                if (is_null($service->kepatuhan_sla)) return false;
+                if ($status == 'terpenuhi' && $service->kepatuhan_sla >= $service->target_sla) return true;
+                if ($status == 'mendekati' && $service->kepatuhan_sla >= 85 && $service->kepatuhan_sla < $service->target_sla) return true;
                 if ($status == 'terlewati' && $service->kepatuhan_sla < 85) return true;
                 return false;
             });
@@ -98,9 +123,19 @@ class EvaluasiController extends Controller
         $totalLayanan = $services->count();
         $rataKepatuhan = $totalLayanan > 0 ? round($services->avg('kepatuhan_sla'), 1) : 100;
         
-        $slaTerpenuhi = $services->where('kepatuhan_sla', '>=', $targetMinimal)->count();
-        $slaMendekati = $services->whereBetween('kepatuhan_sla', [85, $targetMinimal - 0.1])->count();
-        $slaTerlewati = $services->where('kepatuhan_sla', '<', 85)->count();
+        $slaTerpenuhi = $services->filter(
+            fn ($service) => !is_null($service->kepatuhan_sla)
+                && $service->kepatuhan_sla >= $service->target_sla
+        )->count();
+        $slaMendekati = $services->filter(
+            fn ($service) => !is_null($service->kepatuhan_sla)
+                && $service->kepatuhan_sla >= 85
+                && $service->kepatuhan_sla < $service->target_sla
+        )->count();
+        $slaTerlewati = $services->filter(
+            fn ($service) => !is_null($service->kepatuhan_sla)
+                && $service->kepatuhan_sla < 85
+        )->count();
         $totalPelanggaran = $services->sum('overdue_tickets');
 
         // Hitung distribusi pelanggaran per kategori tiket secara dinamis
@@ -184,15 +219,69 @@ class EvaluasiController extends Controller
 
     public function exportPdf(Request $request)
     {
+        $validated = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'month' => ['nullable', 'date_format:Y-m'],
+            'department' => ['nullable', 'string'],
+            'status_sla' => ['nullable', 'in:Semua Status,Terpenuhi,Mendekati,Terlewati'],
+        ]);
+
         $maxHours = 8; 
         $targetMinimal = 99.9;
-        $services = Service::with(['tickets'])->get();
-        $now = Carbon::now();
+        $query = Service::with(['tickets']);
 
-        $services->transform(function ($service) use ($maxHours, $now) {
-            $totalTickets = $service->tickets->count();
+        if (!empty($validated['department']) && $validated['department'] !== 'Semua Perangkat') {
+            $query->where('department_name', $validated['department']);
+        }
+
+        $services = $query->get();
+        $now = Carbon::now();
+        $startDate = !empty($validated['start_date'])
+            ? Carbon::parse($validated['start_date'])->startOfDay()
+            : null;
+        $endDate = !empty($validated['end_date'])
+            ? Carbon::parse($validated['end_date'])->endOfDay()
+            : null;
+        $reportMonth = !empty($validated['month'])
+            ? Carbon::createFromFormat('Y-m', $validated['month'])->startOfMonth()
+            : null;
+
+        if ($reportMonth) {
+            $periodLabel = $reportMonth->copy()->locale('id')->translatedFormat('F Y');
+        } elseif ($startDate && $endDate) {
+            $periodLabel = $startDate->copy()->locale('id')->translatedFormat('j F Y')
+                . ' - '
+                . $endDate->copy()->locale('id')->translatedFormat('j F Y');
+        } elseif ($startDate) {
+            $periodLabel = 'Sejak ' . $startDate->copy()->locale('id')->translatedFormat('j F Y');
+        } elseif ($endDate) {
+            $periodLabel = 'Sampai ' . $endDate->copy()->locale('id')->translatedFormat('j F Y');
+        } else {
+            $periodLabel = 'Semua Periode';
+        }
+
+        $services->transform(function ($service) use ($startDate, $endDate, $reportMonth, $maxHours, $now) {
+            $ticketsQuery = $service->tickets();
+
+            if ($startDate && $endDate) {
+                $ticketsQuery->whereBetween('created_at', [$startDate, $endDate]);
+            } elseif ($startDate) {
+                $ticketsQuery->where('created_at', '>=', $startDate);
+            } elseif ($endDate) {
+                $ticketsQuery->where('created_at', '<=', $endDate);
+            }
+
+            if ($reportMonth) {
+                $ticketsQuery
+                    ->whereYear('created_at', $reportMonth->year)
+                    ->whereMonth('created_at', $reportMonth->month);
+            }
+
+            $tickets = $ticketsQuery->get();
+            $totalTickets = $tickets->count();
             if ($totalTickets > 0) {
-                $overdueTickets = $service->tickets->filter(function ($ticket) use ($maxHours, $now) {
+                $overdueTickets = $tickets->filter(function ($ticket) use ($maxHours, $now) {
                     $isDone = in_array(strtoupper($ticket->status), ['RESOLVED', 'COMPLETED', 'CLOSED']);
                     if ($isDone) return false;
                     
@@ -202,7 +291,7 @@ class EvaluasiController extends Controller
 
                 $kepatuhan = round((($totalTickets - $overdueTickets) / $totalTickets) * 100, 1);
             } else {
-                $kepatuhan = 100.0;
+                $kepatuhan = ($startDate || $endDate || $reportMonth) ? null : 100.0;
             }
 
             $service->total_tickets = $totalTickets;
@@ -211,6 +300,22 @@ class EvaluasiController extends Controller
             return $service;
         });
 
-        return view('admin.evaluasi-pdf', compact('services', 'targetMinimal'));
+        if (!empty($validated['status_sla']) && $validated['status_sla'] !== 'Semua Status') {
+            $status = strtolower($validated['status_sla']);
+            $services = $services->filter(function ($service) use ($status) {
+                if (is_null($service->kepatuhan_sla)) return false;
+                if ($status === 'terpenuhi') return $service->kepatuhan_sla >= $service->target_sla;
+                if ($status === 'mendekati') {
+                    return $service->kepatuhan_sla >= 85 && $service->kepatuhan_sla < $service->target_sla;
+                }
+                return $service->kepatuhan_sla < 85;
+            });
+        }
+
+        return view('admin.evaluasi-pdf', compact(
+            'services',
+            'targetMinimal',
+            'periodLabel'
+        ));
     }
 }
