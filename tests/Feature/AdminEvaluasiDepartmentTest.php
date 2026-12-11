@@ -27,6 +27,7 @@ class AdminEvaluasiDepartmentTest extends TestCase
             'service_code' => 'EVAL001',
             'name' => 'Layanan Evaluasi',
             'status' => 'active',
+            'target_sla' => 95.5,
         ]);
 
         $this->actingAs($admin)
@@ -37,7 +38,8 @@ class AdminEvaluasiDepartmentTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.evaluasi.pdf'))
             ->assertOk()
-            ->assertSee('Dinas Kesehatan');
+            ->assertSee('Dinas Kesehatan')
+            ->assertSee('95.50%');
     }
 
     public function test_admin_evaluation_period_matches_the_selected_date_filters(): void

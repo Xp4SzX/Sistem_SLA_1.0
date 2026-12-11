@@ -151,7 +151,7 @@
                     <h3 class="font-bold text-xs text-slate-800">Riwayat SLA per Layanan</h3>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto max-h-[460px] overflow-y-auto">
                     <table class="w-full text-left text-[10px]">
                         <thead class="bg-slate-50 text-slate-500">
                             <tr class="border-b border-slate-200">

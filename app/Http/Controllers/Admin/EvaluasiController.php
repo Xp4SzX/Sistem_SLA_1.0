@@ -207,6 +207,7 @@ class EvaluasiController extends Controller
 
             $service->total_tickets = $totalTickets;
             $service->kepatuhan_sla = $kepatuhan;
+            $service->target_sla = (float) ($service->target_sla ?? 99.9);
             return $service;
         });
 

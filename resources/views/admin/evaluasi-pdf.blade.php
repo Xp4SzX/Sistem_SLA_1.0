@@ -13,7 +13,7 @@
         <div>
             <h1 class="text-lg font-bold text-slate-900 tracking-wide">LAPORAN EVALUASI & KEPATUHAN SLA</h1>
             <p class="text-xs text-slate-500 mt-0.5">
-                Sistem Dukungan Pengguna & Monitoring SLA Pemerintah Daerah | Target Minimal: <span class="font-bold text-amber-600">{{ $targetMinimal ?? 99.9 }}%</span>
+                Sistem Dukungan Pengguna & Monitoring SLA Pemerintah Daerah | Target SLA ditentukan masing-masing layanan
             </p>
         </div>
         <div class="text-right text-[10px] text-slate-400">
@@ -32,6 +32,7 @@
                     <th class="py-3 px-4 font-bold">Perangkat Daerah</th>
                     <th class="py-3 px-4 text-center font-bold">Total Tiket</th>
                     <th class="py-3 px-4 text-center font-bold">Kepatuhan SLA</th>
+                    <th class="py-3 px-4 text-center font-bold">Target SLA</th>
                     <th class="py-3 px-4 text-center font-bold">Status</th>
                 </tr>
             </thead>
@@ -43,8 +44,9 @@
                         <td class="py-3 px-4 font-medium">{{ $item->department_name ?: '-' }}</td>
                         <td class="py-3 px-4 text-center font-medium">{{ $item->total_tickets ?? 0 }} Tiket</td>
                         <td class="py-3 px-4 text-center font-bold text-slate-800">{{ $item->kepatuhan_sla }}%</td>
+                        <td class="py-3 px-4 text-center font-medium">{{ number_format($item->target_sla, 2) }}%</td>
                         <td class="py-3 px-4 text-center">
-                            @if($item->kepatuhan_sla >= ($targetMinimal ?? 99.9))
+                            @if($item->kepatuhan_sla >= $item->target_sla)
                                 <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-semibold text-[10px]">Terpenuhi</span>
                             @elseif($item->kepatuhan_sla >= 85)
                                 <span class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full font-semibold text-[10px]">Mendekati</span>
@@ -55,7 +57,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="py-8 text-center text-slate-400">Belum ada data layanan digital terdaftar.</td>
+                        <td colspan="7" class="py-8 text-center text-slate-400">Belum ada data layanan digital terdaftar.</td>
                     </tr>
                 @endforelse
             </tbody>
