@@ -125,8 +125,8 @@ class DashboardController extends Controller
      */
     public function updateStatus(Request $request, $id)
     {
-        $request->validate([
-            'status'           => 'required|string',
+        $validated = $request->validate([
+            'status'           => 'required|in:submitted,verified,in_progress,resolved,closed',
             'technician'       => 'required|string',
             'technician_notes' => 'nullable|string',
             'technician_file'  => 'nullable|file|mimes:jpeg,png,jpg,pdf,doc,docx|max:2048',
@@ -135,10 +135,14 @@ class DashboardController extends Controller
         $ticket = Ticket::findOrFail($id);
 
         $dataUpdate = [
-            'status'           => $request->status,
-            'technician'       => $request->technician,
-            'technician_notes' => $request->technician_notes,
+            'status'           => $validated['status'],
+            'technician'       => $validated['technician'],
+            'technician_notes' => $validated['technician_notes'] ?? null,
         ];
+
+        if (in_array($validated['status'], ['resolved', 'closed'], true)) {
+            $dataUpdate['resolved_at'] = $ticket->resolved_at ?? now();
+        }
 
         // Simpan file bukti penanganan jika diunggah oleh teknisi
         if ($request->hasFile('technician_file')) {

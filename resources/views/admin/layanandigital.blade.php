@@ -13,7 +13,7 @@
                     id: "{{ $services[0]->id }}",
                     name: "{{ addslashes($services[0]->name) }}",
                     description: "{{ addslashes($services[0]->description ?? 'Sistem Layanan Digital') }}",
-                    department: { name: "{{ addslashes($services[0]->department->name ?? '-') }}" },
+                    department_name: "{{ addslashes($services[0]->department_name ?? '-') }}",
                     type: "{{ $services[0]->type ?? 'pelayanan_publik' }}",
                     kepatuhan_sla: "{{ $services[0]->kepatuhan_sla ?? 100 }}",
                     image: "{{ $services[0]->image ?? '' }}",
@@ -234,7 +234,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td class="py-4 px-4 font-medium">{{ $item->department->name ?? '-' }}</td>
+                                    <td class="py-4 px-4 font-medium">{{ $item->department_name ?: '-' }}</td>
                                     <td class="py-4 px-4 font-medium">{{ ucwords(str_replace('_', ' ', $item->type)) }}</td>
                                     <td class="py-4 px-4"><span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-semibold text-[10px]">Online</span></td>
                                     <td class="py-4 px-4 font-semibold text-slate-800">{{ $item->kepatuhan_sla ?? 100 }}%</td>
@@ -282,7 +282,7 @@
                 </div>
                 <div class="text-xs space-y-0.5">
                     <p class="text-slate-400 font-medium">Perangkat Daerah</p>
-                    <p id="detailDept" class="font-bold text-slate-800">Bappelitbangda</p>
+                    <p id="detailDept" class="font-bold text-slate-800">{{ $services[0]->department_name ?? '-' }}</p>
                 </div>
                 <div class="text-xs space-y-0.5">
                     <p class="text-slate-400 font-medium">Jenis Layanan</p>

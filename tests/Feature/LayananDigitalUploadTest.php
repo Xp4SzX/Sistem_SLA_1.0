@@ -76,4 +76,24 @@ class LayananDigitalUploadTest extends TestCase
             'name' => 'Layanan Baru',
         ]);
     }
+
+    public function test_admin_service_page_displays_department_name_from_services_table(): void
+    {
+        $admin = User::factory()->create([
+            'role' => 'admin',
+        ]);
+
+        Service::create([
+            'department_name' => 'Dinas Kesehatan',
+            'service_code' => 'KES-DEPT',
+            'name' => 'Layanan Kesehatan',
+            'type' => 'pelayanan_publik',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.layanandigital'))
+            ->assertOk()
+            ->assertSee('Dinas Kesehatan');
+    }
 }

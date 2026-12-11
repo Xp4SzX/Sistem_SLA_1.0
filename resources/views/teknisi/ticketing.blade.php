@@ -158,6 +158,7 @@
                                             'priority' => $ticket->priority,
                                             'status' => $ticket->status,
                                             'technician' => $ticket->technician,
+                                            'technician_notes' => $ticket->technician_notes,
                                             'attachments' => $ticket->attachments,
                                             'image' => $ticket->image,
                                             'attachment' => $ticket->attachment,
@@ -191,6 +192,17 @@
             <form id="formTindakLanjut" method="POST" enctype="multipart/form-data" class="p-6 space-y-4 text-xs">
                 @csrf
                 @method('PUT')
+
+                @if($errors->any())
+                    <div class="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-700">
+                        <p class="font-bold">Perubahan tiket gagal disimpan:</p>
+                        <ul class="mt-1 list-disc pl-4">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 
                 <div class="border rounded-lg p-4 bg-slate-50 flex justify-between items-center">
                     <div>
@@ -219,7 +231,7 @@
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Status Tiket</label>
-                    <select name="status" id="modalStatus" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-semibold text-slate-700">
+                    <select name="status" id="modalStatus" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 font-semibold text-slate-700">
                         <option value="submitted">Submitted</option>
                         <option value="verified">Verified</option>
                         <option value="in_progress">In Progress</option>
@@ -230,7 +242,7 @@
 
 <div>
     <label class="block font-bold text-slate-700 mb-1">Catatan Penanganan</label>
-    <textarea name="technician_notes" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-slate-700" placeholder="Tuliskan catatan penanganan..."></textarea>
+    <textarea name="technician_notes" id="modalTechnicianNotes" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 text-slate-700" placeholder="Tuliskan catatan penanganan..."></textarea>
 </div>
 
 <div>
@@ -261,6 +273,7 @@
                 document.getElementById('modalDeskripsi').innerText = ticket.description || ticket.body || ticket.content || 'Tidak ada deskripsi.';
                 document.getElementById('modalTechnician').value = ticket.technician || '{{ auth()->user()->name }}';
                 document.getElementById('modalStatus').value = (ticket.status || 'in_progress').toLowerCase();
+                document.getElementById('modalTechnicianNotes').value = ticket.technician_notes || '';
                 
                 // Route action form diarahkan khusus ke rute teknisi
                 document.getElementById('formTindakLanjut').action = `/teknisi/tickets/${ticket.id}/update-status`;

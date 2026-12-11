@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function() {
 window.showDetail = function(item) {
     document.getElementById('detailTitle').innerText = item.name;
     document.getElementById('detailDesc').innerText = item.description || 'Sistem Layanan Digital';
-    document.getElementById('detailDept').innerText = item.department ? item.department.name : (item.department_name || '-');
+    document.getElementById('detailDept').innerText = item.department_name || item.department?.name || '-';
     
     // Format tampilan jenis layanan pada panel detail samping
     let typeMap = {
@@ -69,7 +69,7 @@ window.openModalEdit = function(item) {
     // Isi field input dengan data layanan yang dipilih
     document.getElementById('inputNama').value = item.name || '';
     document.getElementById('inputKode').value = item.service_code || '';
-    document.getElementById('inputDepartment').value = item.department ? item.department.name : (item.department_name || '');
+    document.getElementById('inputDepartment').value = item.department_name || item.department?.name || '';
     document.getElementById('inputType').value = item.type || 'pengajuan_layanan';
     document.getElementById('inputSopFile').value = '';
 
