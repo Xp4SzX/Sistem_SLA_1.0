@@ -65,6 +65,7 @@
                             <th class="py-3 px-4 font-bold">Nama Layanan Digital</th>
                             <th class="py-3 px-4 text-center font-bold">Total Tiket Masuk</th>
                             <th class="py-3 px-4 text-center font-bold">Kepatuhan SLA</th>
+                            <th class="py-3 px-4 text-center font-bold">Target SLA</th>
                             <th class="py-3 px-4 text-center font-bold">Status Evaluasi</th>
                         </tr>
                     </thead>
@@ -75,8 +76,9 @@
                                 <td class="py-3 px-4 font-bold text-slate-900">{{ $item->name }}</td>
                                 <td class="py-3 px-4 text-center font-medium">{{ $item->total_tickets ?? 0 }} Tiket</td>
                                 <td class="py-3 px-4 text-center font-bold text-slate-800">{{ $item->kepatuhan_sla }}%</td>
+                                <td class="py-3 px-4 text-center font-medium">{{ number_format($item->target_sla, 2) }}%</td>
                                 <td class="py-3 px-4 text-center">
-                                    @if($item->kepatuhan_sla >= $targetMinimal)
+                                    @if($item->kepatuhan_sla >= $item->target_sla)
                                         <span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full font-semibold text-[10px]">Terpenuhi</span>
                                     @elseif($item->kepatuhan_sla >= 85)
                                         <span class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full font-semibold text-[10px]">Mendekati</span>
@@ -87,7 +89,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-slate-400">Belum ada data layanan digital untuk dinas ini.</td>
+                                <td colspan="6" class="py-8 text-center text-slate-400">Belum ada data layanan digital untuk dinas ini.</td>
                             </tr>
                         @endforelse
                     </tbody>

@@ -34,6 +34,8 @@ class ServiceController extends Controller
             'service_code' => 'required|string|max:50',
             'type'         => 'required|string',
             'status'       => 'required|in:active,maintenance,gangguan',
+            'target_sla'   => 'required|numeric|min:0|max:100',
+            'resolution_time' => 'required|string|max:50',
             'menimbang'    => 'nullable|string',
             'mengingat'    => 'nullable|string',
         ]);
@@ -47,7 +49,8 @@ class ServiceController extends Controller
         
         // Nilai default untuk menghindari error Not Null Violation di database
         $data['response_time'] = $request->response_time ?? '30 menit';
-        $data['resolution_time'] = $request->resolution_time ?? '8 jam';
+        $data['resolution_time'] = $request->resolution_time;
+        $data['target_sla'] = $request->target_sla;
 
         if ($request->hasFile('image')) {
             $data['image'] = $request->file('image')->store('services', 'public');
@@ -66,11 +69,13 @@ class ServiceController extends Controller
     {
         $service = Service::findOrFail($id);
 
-        $request->validate([
+        $validated = $request->validate([
             'name'         => 'required|string|max:255',
             'service_code' => 'required|string|max:50',
             'type'         => 'required|string',
             'status'       => 'required|in:active,maintenance,gangguan',
+            'target_sla'   => 'required|numeric|min:0|max:100',
+            'resolution_time' => 'required|string|max:50',
             'menimbang'    => 'nullable|string',
             'mengingat'    => 'nullable|string',
         ]);
@@ -79,11 +84,10 @@ class ServiceController extends Controller
         $dinasAdmin = DinasAdmin::where('email', $user->email)->first();
         $departmentName = $dinasAdmin ? $dinasAdmin->nama_dinas : ($user->name ?? 'Pemerintah Daerah');
 
-        $data = $request->all();
+        $data = $validated;
         $data['department_name'] = $departmentName;
 
         $data['response_time'] = $request->response_time ?? '30 menit';
-        $data['resolution_time'] = $request->resolution_time ?? '8 jam';
 
         if ($request->hasFile('image')) {
             if ($service->image && Storage::disk('public')->exists($service->image)) {

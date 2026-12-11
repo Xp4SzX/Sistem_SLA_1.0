@@ -68,7 +68,7 @@
                                     {{ $service->department_name ?? 'OPD belum ditentukan' }}
                                 </p>
 
-                                @if($service->response_time || $service->resolution_time)
+                                @if($service->response_time || $service->resolution_time || $service->target_sla !== null)
                                     <div class="flex flex-wrap gap-2 mt-3">
                                         <span class="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-[10px] font-bold">
                                             Respons {{ $service->response_time ?? '30 menit' }}
@@ -79,7 +79,7 @@
                                         </span>
 
                                         <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-[10px] font-bold">
-                                            Uptime {{ $service->current_uptime ?? '100' }}%
+                                            Target SLA {{ number_format((float) ($service->target_sla ?? 99.9), 2) }}%
                                         </span>
                                     </div>
 

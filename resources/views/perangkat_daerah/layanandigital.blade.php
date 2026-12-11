@@ -34,6 +34,8 @@
                 document.getElementById('inputKode').value = item.service_code || '';
                 document.getElementById('inputType').value = item.type || 'pelayanan_publik';
                 document.getElementById('inputStatus').value = item.status || 'active';
+                document.getElementById('inputTargetSla').value = item.target_sla ?? 99.9;
+                document.getElementById('inputResolutionTime').value = item.resolution_time || '8 jam';
                 document.getElementById('inputImage').value = '';
                 document.getElementById('inputSopFile').value = '';
 
@@ -85,6 +87,7 @@
                 document.getElementById('detailDept').innerText = item.department_name || '-';
                 document.getElementById('detailType').innerText = item.type ? item.type.replace('_', ' ').toUpperCase() : '-';
                 document.getElementById('detailUptime').innerText = (item.current_uptime || 100) + '%';
+                document.getElementById('detailTargetSla').innerText = (item.target_sla ?? 99.9) + '%';
                 
                 const statusSpan = document.getElementById('detailStatusText');
                 if (statusSpan) {
@@ -283,6 +286,9 @@
                         <span>Uptime (30 hari)</span><span id="detailUptime" class="font-bold text-slate-800">100%</span>
                     </div>
                     <div class="flex justify-between text-slate-600">
+                        <span>Target SLA</span><span id="detailTargetSla" class="font-bold text-slate-800">{{ $firstService?->target_sla ?? 99.9 }}%</span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
                         <span>Status saat ini</span><span id="detailStatusText" class="font-bold text-emerald-600">{{ $firstService ? ($firstService->status === 'active' ? 'Online' : 'Maintenance') : 'Belum tersedia' }}</span>
                     </div>
                 </div>
@@ -310,7 +316,6 @@
                 @csrf
                 <input type="hidden" name="_method" id="formMethod" value="POST">
                 <input type="hidden" name="response_time" value="30 menit">
-                <input type="hidden" name="resolution_time" value="8 jam">
 
                 <div class="border-b border-slate-200 pb-3 font-bold text-slate-800 text-sm">
                     A. INFORMASI UMUM LAYANAN
@@ -345,13 +350,42 @@
                         </select>
                     </div>
 
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block font-bold text-slate-700 mb-1">Status Layanan</label>
                         <select name="status" id="inputStatus" required class="w-full border border-slate-300 rounded-lg p-2.5 bg-white focus:outline-none">
                             <option value="active">Online</option>
                             <option value="maintenance">Maintenance</option>
                             <option value="gangguan">Gangguan</option>
                         </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Target SLA</label>
+                        <div class="relative">
+                            <input type="number"
+                                   name="target_sla"
+                                   id="inputTargetSla"
+                                   min="0"
+                                   max="100"
+                                   step="0.01"
+                                   value="99.9"
+                                   required
+                                   class="w-full border border-slate-300 rounded-lg p-2.5 pr-8 focus:outline-none">
+                            <span class="absolute inset-y-0 right-3 flex items-center text-slate-500">%</span>
+                        </div>
+                        <p class="mt-1 text-[10px] text-slate-400">Target kepatuhan minimal untuk layanan ini.</p>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block font-bold text-slate-700 mb-1">Waktu Penyelesaian</label>
+                        <input type="text"
+                               name="resolution_time"
+                               id="inputResolutionTime"
+                               value="8 jam"
+                               required
+                               maxlength="50"
+                               placeholder="Contoh: 8 jam"
+                               class="w-full border border-slate-300 rounded-lg p-2.5 focus:outline-none">
                     </div>
                 </div>
 

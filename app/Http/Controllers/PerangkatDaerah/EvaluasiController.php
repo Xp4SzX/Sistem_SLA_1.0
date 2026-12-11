@@ -17,7 +17,6 @@ class EvaluasiController extends Controller
     public function index()
     {
         $admin = Auth::user();
-        $targetMinimal = 99.9; // Target standar minimal SLA dalam persen
         $maxHours = 8; // Batas jam standar SLA (atau sesuaikan)
         $now = Carbon::now();
 
@@ -57,14 +56,16 @@ class EvaluasiController extends Controller
 
                 $service->total_tickets = $totalTickets;
                 $service->kepatuhan_sla = $kepatuhan;
+                $service->target_sla = (float) ($service->target_sla ?? 99.9);
                 return $service;
             });
 
         // Statistik ringkasan evaluasi
         $totalLayanan = $services->count();
         
-        // Layanan dianggap memenuhi target jika kepatuhan SLA >= target minimal (misal 99.9% atau 95%)
-        $layananTerpenuhi = $services->where('kepatuhan_sla', '>=', 95)->count();
+        $layananTerpenuhi = $services
+            ->filter(fn ($service) => $service->kepatuhan_sla >= $service->target_sla)
+            ->count();
         $layananPerluEvaluasi = $totalLayanan - $layananTerpenuhi;
 
         // Titik Koordinat Grafik SVG Tren (12 Bulan / Jan - Dec)
@@ -73,7 +74,6 @@ class EvaluasiController extends Controller
 
         return view('perangkat_daerah.evaluasi', compact(
             'services',
-            'targetMinimal',
             'totalLayanan',
             'layananTerpenuhi',
             'layananPerluEvaluasi',
@@ -89,7 +89,6 @@ class EvaluasiController extends Controller
     public function printReport()
     {
         $admin = Auth::user();
-        $targetMinimal = 99.9;
         $maxHours = 8;
         $now = Carbon::now();
 
@@ -114,9 +113,10 @@ class EvaluasiController extends Controller
                 }
                 $service->total_tickets = $totalTickets;
                 $service->kepatuhan_sla = $kepatuhan;
+                $service->target_sla = (float) ($service->target_sla ?? 99.9);
                 return $service;
             });
 
-        return view('perangkat_daerah.evaluasi_cetak', compact('services', 'targetMinimal', 'admin', 'departmentName'));
+        return view('perangkat_daerah.evaluasi_cetak', compact('services', 'admin', 'departmentName'));
     }
 }
